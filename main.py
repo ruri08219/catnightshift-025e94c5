@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 EXPECTED_SHA256 = "84df0a7663e2a694d4006813e30133db52d41c05cfba338021f692fec8646caa"
+EXPECTED_BYTES = 246_897
 MAX_BYTES = 1_048_576
 EDGE = 1024
 JPEG_START = b"\xff\xd8"
@@ -60,6 +61,9 @@ def jpeg_dimensions(blob: bytes) -> tuple[int, int]:
 def validate(blob: bytes) -> tuple[int, int, str]:
     """Check size cap, JPEG magic, dimensions and pinned digest."""
     assert 0 < len(blob) <= MAX_BYTES, f"blob is {len(blob)} bytes, cap is {MAX_BYTES}"
+    assert len(blob) == EXPECTED_BYTES, (
+        f"blob is {len(blob)} bytes, pinned entry is {EXPECTED_BYTES} bytes"
+    )
     assert blob[:2] == JPEG_START, "opening bytes are not JPEG magic"
     assert blob[-2:] == JPEG_END, "closing bytes are not JPEG magic, file may be truncated"
     width, height = jpeg_dimensions(blob)
@@ -89,7 +93,9 @@ def main() -> None:
 
     landed = target.read_bytes()
     assert len(landed) == len(blob), "landed file changed size during the copy"
-    validate(landed)
+    landed_width, landed_height, landed_digest = validate(landed)
+    assert (landed_width, landed_height) == (width, height), "landed size changed"
+    assert landed_digest == digest, "landed digest changed during the copy"
     print(
         f"entry.png ready: {target} | {len(landed)} bytes "
         f"({len(landed) / 1024:.1f} KiB of {MAX_BYTES // 1024} KiB) "
