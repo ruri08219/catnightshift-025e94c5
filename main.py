@@ -94,7 +94,9 @@ def deliver():
     require((landed_wide, landed_tall) == (wide, tall), "landed dimensions drifted")
     require(landed_digest == digest, "landed digest drifted during delivery")
     share = len(landed) * 100.0 / ONE_MIB
+    headroom = ONE_MIB - len(landed)
     print(f"delivered {destination}: {len(landed)} bytes ({share:.1f}% of gate)")
+    print(f"headroom under the gate: {headroom} bytes")
     print(f"dimensions {wide}x{tall}, sha256 {digest}")
 
 
